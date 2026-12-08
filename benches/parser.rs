@@ -1,9 +1,9 @@
 mod support;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use renpyfmt::lexer::Lexer;
-use renpyfmt::parser::parse_block;
-use renpyfmt::project::parse_file_ast;
+use rpyfmt::lexer::Lexer;
+use rpyfmt::parser::parse_block;
+use rpyfmt::project::parse_file_ast;
 use support::{PARSE_FIXTURES, grouped_fixture};
 
 fn bench_parser(c: &mut Criterion) {

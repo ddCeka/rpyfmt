@@ -1,7 +1,7 @@
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 use indicatif::{ProgressBar, ProgressStyle};
-use renpyfmt::project::{
+use rpyfmt::project::{
     FormatInput, FormatMode, format_inputs, format_stdin_source, parse_directory,
 };
 use std::io::{self, Read};
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "renpyfmt")]
+#[command(name = "rpyfmt")]
 #[command(about = "Parse and format Ren'Py script files")]
 struct Cli {
     #[command(subcommand)]

@@ -62,12 +62,12 @@ impl PythonFormatConfig {
     pub fn new(root: PathBuf, formatter_settings: PythonFormatterSettings) -> Self {
         Self {
             formatter_settings,
-            synthetic_path: root.join("__renpyfmt__.py"),
+            synthetic_path: root.join("__rpyfmt__.py"),
         }
     }
 
     fn format_options(&self, source: &str) -> PyFormatOptions {
-        let source_type = PyFormatOptions::from_extension(Path::new("renpyfmt.py")).source_type();
+        let source_type = PyFormatOptions::from_extension(Path::new("rpyfmt.py")).source_type();
         self.formatter_settings
             .to_format_options(source_type, source, Some(&self.synthetic_path))
     }

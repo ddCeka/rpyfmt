@@ -1,8 +1,8 @@
 #![allow(dead_code)]
 
-use renpyfmt::comments::CommentMap;
-use renpyfmt::formatter::PythonFormatConfig;
-use renpyfmt::project::{
+use rpyfmt::comments::CommentMap;
+use rpyfmt::formatter::PythonFormatConfig;
+use rpyfmt::project::{
     format_file_source, group_logical_lines, list_logical_lines_for_path, parse_file_ast,
 };
 use std::fs;
@@ -46,7 +46,7 @@ pub fn python_config() -> PythonFormatConfig {
     PythonFormatConfig::default()
 }
 
-pub fn parse_fixture(name: &str) -> (Vec<renpyfmt::ast::AstNode>, CommentMap) {
+pub fn parse_fixture(name: &str) -> (Vec<rpyfmt::ast::AstNode>, CommentMap) {
     parse_file_ast(&fixtures_dir(), &fixture_path(name)).expect("fixture should parse")
 }
 
@@ -54,7 +54,7 @@ pub fn logical_lines_fixture(name: &str) -> (Vec<(PathBuf, usize, String)>, Comm
     list_logical_lines_for_path(&fixtures_dir(), &fixture_path(name)).expect("fixture should scan")
 }
 
-pub fn grouped_fixture(name: &str) -> Vec<renpyfmt::lexer::Block> {
+pub fn grouped_fixture(name: &str) -> Vec<rpyfmt::lexer::Block> {
     let (lines, _) = logical_lines_fixture(name);
     group_logical_lines(lines).expect("fixture should group")
 }
@@ -64,7 +64,7 @@ pub fn create_temp_fixture_dir() -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .expect("system time before epoch")
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("renpyfmt-bench-{}-{unique}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rpyfmt-bench-{}-{unique}", std::process::id()));
     fs::create_dir_all(&dir).expect("temp dir should be creatable");
     dir
 }

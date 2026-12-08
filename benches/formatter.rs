@@ -1,7 +1,7 @@
 mod support;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use renpyfmt::formatter::{format_ast_with_config, format_python_block};
+use rpyfmt::formatter::{format_ast_with_config, format_python_block};
 use std::fs;
 use support::{RPY_FIXTURES, fixture_path, parse_fixture, python_config};
 

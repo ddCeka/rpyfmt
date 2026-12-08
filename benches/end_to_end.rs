@@ -1,7 +1,7 @@
 mod support;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use renpyfmt::project::format_file_source;
+use rpyfmt::project::format_file_source;
 use std::fs;
 use support::{
     RPY_FIXTURES, copy_fixture, create_temp_fixture_dir, fixture_path, format_fixture,

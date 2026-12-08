@@ -1,7 +1,7 @@
 mod support;
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use renpyfmt::project::group_logical_lines;
+use rpyfmt::project::group_logical_lines;
 use support::{LOGICAL_FIXTURES, grouped_fixture, logical_lines_fixture};
 
 fn bench_logical_lines(c: &mut Criterion) {

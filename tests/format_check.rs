@@ -10,15 +10,15 @@ fn create_temp_test_dir(name: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "renpyfmt-cli-{name}-{}-{unique}",
+        "rpyfmt-cli-{name}-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn renpyfmt_command() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_renpyfmt"))
+fn rpyfmt_command() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_rpyfmt"))
 }
 
 fn run_with_stdin(mut command: Command, stdin: &str) -> Output {
@@ -57,7 +57,7 @@ fn format_file_formats_one_file_in_place() {
     let root = create_temp_test_dir("format-one-file");
     let script_path = write_script(&root, "python:\n    message='hi'\n");
 
-    let output = renpyfmt_command()
+    let output = rpyfmt_command()
         .arg("format")
         .arg(&script_path)
         .output()
@@ -85,7 +85,7 @@ fn format_accepts_multiple_files_and_directories() {
     let nested_py = write_file(&nested_dir, "nested.py", "y=[3,4]\n");
     write_file(&dir, "notes.txt", "ignored\n");
 
-    let output = renpyfmt_command()
+    let output = rpyfmt_command()
         .arg("format")
         .arg(&dir)
         .arg(&standalone_py)
@@ -116,7 +116,7 @@ fn check_accepts_multiple_files_and_directories() {
     let standalone_py = write_file(&root, "standalone.py", "x = [1, 2]\n");
     write_file(&nested_dir, "nested.py", "y=[3,4]\n");
 
-    let output = renpyfmt_command()
+    let output = rpyfmt_command()
         .arg("check")
         .arg(&dir)
         .arg(&standalone_py)
@@ -137,7 +137,7 @@ fn format_stdin_writes_rpy_output_to_stdout() {
     let root = create_temp_test_dir("format-stdin-rpy");
     let output = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command
                 .arg("format")
                 .arg("-")
@@ -165,7 +165,7 @@ fn check_stdin_exits_one_for_dirty_input_and_zero_for_clean_input() {
 
     let dirty = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command
                 .arg("check")
                 .arg("-")
@@ -181,7 +181,7 @@ fn check_stdin_exits_one_for_dirty_input_and_zero_for_clean_input() {
 
     let clean = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command
                 .arg("check")
                 .arg("-")
@@ -201,7 +201,7 @@ fn check_stdin_exits_one_for_dirty_input_and_zero_for_clean_input() {
 fn stdin_requires_stdin_filename() {
     let format_output = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command.arg("format").arg("-");
             command
         },
@@ -212,7 +212,7 @@ fn stdin_requires_stdin_filename() {
 
     let check_output = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command.arg("check").arg("-");
             command
         },
@@ -229,7 +229,7 @@ fn stdin_cannot_be_combined_with_path_inputs() {
 
     let format_output = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command
                 .arg("format")
                 .arg("-")
@@ -245,7 +245,7 @@ fn stdin_cannot_be_combined_with_path_inputs() {
 
     let check_output = run_with_stdin(
         {
-            let mut command = renpyfmt_command();
+            let mut command = rpyfmt_command();
             command
                 .arg("check")
                 .arg("-")
@@ -267,7 +267,7 @@ fn unsupported_explicit_files_exit_with_error() {
     let root = create_temp_test_dir("unsupported-explicit-file");
     let text_path = write_file(&root, "notes.txt", "ignored\n");
 
-    let output = renpyfmt_command()
+    let output = rpyfmt_command()
         .arg("format")
         .arg(&text_path)
         .output()
@@ -297,7 +297,7 @@ fn single_file_config_discovery_uses_file_parent() {
     .unwrap();
     let script_path = write_file(&scripts, "script.rpy", "python:\n    message=\"hi\"\n");
 
-    let output = renpyfmt_command()
+    let output = rpyfmt_command()
         .current_dir(&root)
         .arg("format")
         .arg(&script_path)
