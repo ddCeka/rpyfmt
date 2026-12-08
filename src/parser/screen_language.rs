@@ -146,7 +146,7 @@ const DISPLAYABLE_SPECS: &[DisplayableSpec] = &[
     DisplayableSpec {
         name: "vpgrid",
         positional: &[],
-        nchildren: ChildCount::One,
+        nchildren: ChildCount::Many,
         default_properties: true,
     },
     DisplayableSpec {
@@ -182,7 +182,7 @@ const DISPLAYABLE_SPECS: &[DisplayableSpec] = &[
     DisplayableSpec {
         name: "drag",
         positional: &[],
-        nchildren: ChildCount::Many,
+        nchildren: ChildCount::One,
         default_properties: true,
     },
     DisplayableSpec {
