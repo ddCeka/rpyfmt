@@ -1,9 +1,24 @@
 use crate::ast::{ArgumentInfo, ImageSpecifier, ParameterKind, ParameterSignature};
 
 pub(crate) fn encode_say_string(s: &str) -> String {
-    let mut escaped = s.replace('\\', "\\\\");
-    escaped = escaped.replace('\n', "\\n");
-    escaped = escaped.replace('"', "\\\"");
+    let mut escaped = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                escaped.push('\\');
+                if let Some(&next) = chars.peek() {
+                    escaped.push(next);
+                    chars.next();
+                } else {
+                    escaped.push('\\');
+                }
+            }
+            '\n' => escaped.push_str("\\n"),
+            '"' => escaped.push_str("\\\""),
+            _ => escaped.push(c),
+        }
+    }
     format!("\"{escaped}\"")
 }
 
