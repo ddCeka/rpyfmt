@@ -362,7 +362,9 @@ fn try_parse_screen_block_property(
     }
 
     lex.revert(state);
-    parse_named_property(lex, properties, seen, true, "screen", None)?;
+    while !lex.eol() {
+        parse_named_property(lex, properties, seen, true, "screen", None)?;
+    }
     lex.expect_eol()?;
     lex.expect_noblock()?;
     lex.advance();
