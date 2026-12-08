@@ -493,8 +493,9 @@ impl Lexer {
                 caps.reverse();
                 let mut s = s.clone();
                 for m in caps {
+                    let full_match = m.get(0).unwrap();
                     let capture = m.get(1).unwrap();
-                    let c = m.get(1).unwrap().as_str().chars().collect::<Vec<_>>();
+                    let c = capture.as_str().chars().collect::<Vec<_>>();
                     if c.len() == 1 {
                         match c[0] {
                             '{' => {
@@ -507,7 +508,7 @@ impl Lexer {
                                 s.replace_range(capture.range(), "%%");
                             }
                             'n' => {
-                                s.replace_range(capture.range(), "\n");
+                                s.replace_range(full_match.range(), "\n");
                             }
                             _ => {}
                         };
@@ -515,7 +516,7 @@ impl Lexer {
                         if let Some(g2) = m.get(2) {
                             let code = u32::from_str_radix(g2.as_str(), 16).unwrap();
                             let c = char::from_u32(code).unwrap().to_string();
-                            s.replace_range(capture.range(), &c);
+                            s.replace_range(full_match.range(), &c);
                         }
                     }
                 }
@@ -764,9 +765,9 @@ impl Lexer {
                 break;
             }
 
-            if self.rmatch(RegexType::Simple(r"\\")).is_some() {
+            if self.rmatch(RegexType::Simple("\\")).is_some() {
                 self.pos += 1;
-                break;
+                continue;
             }
 
             self.rmatch(RegexType::GlobalRegex(GlobalRegex::PythonStringInternal1))
