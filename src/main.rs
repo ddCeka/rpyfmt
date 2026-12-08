@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "rpyfmt")]
+#[command(name = "rpyfmt", version)]
 #[command(about = "Parse and format Ren'Py script files")]
 struct Cli {
     #[command(subcommand)]
