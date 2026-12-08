@@ -42,17 +42,53 @@ impl Formatter {
 
     fn emit_sl_node(&mut self, node: &Node) {
         match node {
-            Node::Displayable(node) => self.emit_sl_displayable(node),
-            Node::If(node) => self.emit_sl_conditional("if", &node.entries),
-            Node::ShowIf(node) => self.emit_sl_conditional("showif", &node.entries),
-            Node::For(node) => self.emit_sl_for(node),
-            Node::Python(node) => self.emit_sl_python(node),
-            Node::Default(node) => self.line(&format!("default {} = {}", node.name, node.expr)),
-            Node::Use(node) => self.emit_sl_use(node),
-            Node::Transclude(_) => self.line("transclude"),
-            Node::Pass(_) => self.line("pass"),
-            Node::Break(_) => self.line("break"),
-            Node::Continue(_) => self.line("continue"),
+            Node::Displayable(displayable) => {
+                self.emit_leading_comments(displayable.loc.1);
+                self.emit_sl_displayable(displayable);
+            }
+            Node::If(if_node) => {
+                self.emit_leading_comments(if_node.loc.1);
+                self.emit_sl_conditional("if", &if_node.entries);
+            }
+            Node::ShowIf(showif_node) => {
+                self.emit_leading_comments(showif_node.loc.1);
+                self.emit_sl_conditional("showif", &showif_node.entries);
+            }
+            Node::For(for_node) => {
+                self.emit_leading_comments(for_node.loc.1);
+                self.emit_sl_for(for_node);
+            }
+            Node::Python(python) => {
+                self.emit_leading_comments(python.loc.1);
+                self.emit_sl_python(python);
+            }
+            Node::Default(default_node) => {
+                self.emit_leading_comments(default_node.loc.1);
+                self.line_for_source(
+                    &format!("default {} = {}", default_node.name, default_node.expr),
+                    default_node.loc.1,
+                );
+            }
+            Node::Use(use_node) => {
+                self.emit_leading_comments(use_node.loc.1);
+                self.emit_sl_use(use_node);
+            }
+            Node::Transclude(node) => {
+                self.emit_leading_comments(node.loc.1);
+                self.line_for_source("transclude", node.loc.1);
+            }
+            Node::Pass(node) => {
+                self.emit_leading_comments(node.loc.1);
+                self.line_for_source("pass", node.loc.1);
+            }
+            Node::Break(node) => {
+                self.emit_leading_comments(node.loc.1);
+                self.line_for_source("break", node.loc.1);
+            }
+            Node::Continue(node) => {
+                self.emit_leading_comments(node.loc.1);
+                self.line_for_source("continue", node.loc.1);
+            }
         }
     }
 
@@ -83,11 +119,11 @@ impl Formatter {
             || !node.children.is_empty();
 
         if !needs_block {
-            self.line(&line);
+            self.line_for_source(&line, node.loc.1);
             return;
         }
 
-        self.line(&format!("{line}:"));
+        self.line_for_source(&format!("{line}:"), node.loc.1);
         self.indented(|formatter| {
             if let Some(variable) = &node.variable {
                 formatter.line(&format!("as {variable}"));
@@ -130,11 +166,11 @@ impl Formatter {
                     || !displayable.children.is_empty();
 
                 if !has_body {
-                    self.line(&line);
+                    self.line_for_source(&line, displayable.loc.1);
                     return;
                 }
 
-                self.line(&format!("{line}:"));
+                self.line_for_source(&format!("{line}:"), displayable.loc.1);
                 self.indented(|formatter| formatter.emit_sl_displayable_body(displayable));
             }
             _ => self.line("has pass"),
@@ -192,7 +228,7 @@ impl Formatter {
             line.push_str(&format!(" index {index_expression}"));
         }
         line.push_str(&format!(" in {}:", node.iterable));
-        self.line(&line);
+        self.line_for_source(&line, node.loc.1);
         self.indented(|formatter| formatter.emit_sl_block(&node.block));
     }
 
@@ -206,14 +242,14 @@ impl Formatter {
     fn emit_sl_python(&mut self, node: &slast::Python) {
         if node.block {
             let formatted = self.format_python_block_source(&node.source, node.loc.1);
-            self.line("python:");
+            self.line_for_source("python:", node.loc.1);
             self.indented(|formatter| {
                 for line in formatted.lines() {
                     formatter.line(line);
                 }
             });
         } else {
-            self.line(&format!("$ {}", node.source));
+            self.line_for_source(&format!("$ {}", node.source), node.loc.1);
         }
     }
 
@@ -239,10 +275,10 @@ impl Formatter {
         }
 
         if let Some(block) = &node.block {
-            self.line(&format!("{line}:"));
+            self.line_for_source(&format!("{line}:"), node.loc.1);
             self.indented(|formatter| formatter.emit_sl_block(block));
         } else {
-            self.line(&line);
+            self.line_for_source(&line, node.loc.1);
         }
     }
 }
