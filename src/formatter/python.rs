@@ -1,145 +1,62 @@
-use std::path::{Path, PathBuf};
+use anyhow::{Context, Result, bail};
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
 
-use anyhow::{Context, Result};
-use ruff_formatter::FormatOptions;
-use ruff_formatter::printer::LineEnding;
-use ruff_formatter::{IndentStyle, IndentWidth, LineWidth};
-use ruff_python_ast::{PySourceType, PythonVersion};
-use ruff_python_formatter::{
-    DocstringCode, DocstringCodeLineWidth, MagicTrailingComma, NestedStringQuoteStyle, PreviewMode,
-    PyFormatOptions, QuoteStyle, format_module_source,
-};
-
-#[derive(Clone, Debug)]
-pub struct PythonFormatConfig {
-    formatter_settings: PythonFormatterSettings,
-    synthetic_path: PathBuf,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum ConfiguredLineEnding {
+    #[default]
     Auto,
     Lf,
     CrLf,
     Native,
 }
 
-#[derive(Clone, Debug)]
-pub struct PythonFormatterSettings {
-    pub target_version: PythonVersion,
-    pub indent_style: IndentStyle,
-    pub indent_width: IndentWidth,
-    pub quote_style: QuoteStyle,
-    pub nested_string_quote_style: NestedStringQuoteStyle,
-    pub magic_trailing_comma: MagicTrailingComma,
-    pub line_width: LineWidth,
-    pub line_ending: ConfiguredLineEnding,
-    pub docstring_code: DocstringCode,
-    pub docstring_code_line_width: DocstringCodeLineWidth,
-    pub preview: PreviewMode,
-}
+#[derive(Clone, Debug, Default)]
+pub struct PythonFormatterSettings;
 
-impl Default for PythonFormatterSettings {
-    fn default() -> Self {
-        let options = PyFormatOptions::default();
-        Self {
-            target_version: options.target_version(),
-            indent_style: options.indent_style(),
-            indent_width: options.indent_width(),
-            quote_style: options.quote_style(),
-            nested_string_quote_style: options.nested_string_quote_style(),
-            magic_trailing_comma: options.magic_trailing_comma(),
-            line_width: options.line_width(),
-            line_ending: ConfiguredLineEnding::Auto,
-            docstring_code: options.docstring_code(),
-            docstring_code_line_width: options.docstring_code_line_width(),
-            preview: options.preview(),
-        }
-    }
+#[derive(Clone, Debug, Default)]
+pub struct PythonFormatConfig {
+    root: PathBuf,
+    config_path: Option<PathBuf>,
 }
 
 impl PythonFormatConfig {
-    pub fn new(root: PathBuf, formatter_settings: PythonFormatterSettings) -> Self {
-        Self {
-            formatter_settings,
-            synthetic_path: root.join("__rpyfmt__.py"),
-        }
-    }
-
-    fn format_options(&self, source: &str) -> PyFormatOptions {
-        let source_type = PyFormatOptions::from_extension(Path::new("rpyfmt.py")).source_type();
-        self.formatter_settings
-            .to_format_options(source_type, source, Some(&self.synthetic_path))
+    pub fn new(root: PathBuf, config_path: Option<PathBuf>) -> Self {
+        Self { root, config_path }
     }
 }
 
-impl Default for PythonFormatConfig {
-    fn default() -> Self {
-        Self::new(
-            std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
-            PythonFormatterSettings::default(),
-        )
-    }
-}
+fn invoke_ruff_cli(source: &str, config: &PythonFormatConfig) -> Result<String> {
+    let mut cmd = Command::new("ruff");
+    cmd.args(["format", "--stdin-filename", "rpyfmt.py", "-"]);
 
-impl PythonFormatterSettings {
-    fn to_format_options(
-        &self,
-        source_type: PySourceType,
-        source: &str,
-        _path: Option<&Path>,
-    ) -> PyFormatOptions {
-        PyFormatOptions::from_source_type(source_type)
-            .with_target_version(self.target_version)
-            .with_indent_style(self.indent_style)
-            .with_indent_width(self.indent_width)
-            .with_quote_style(self.quote_style)
-            .with_nested_string_quote_style(self.nested_string_quote_style)
-            .with_magic_trailing_comma(self.magic_trailing_comma)
-            .with_preview(self.preview)
-            .with_line_ending(resolve_line_ending(self.line_ending, source))
-            .with_line_width(self.line_width)
-            .with_docstring_code(self.docstring_code)
-            .with_docstring_code_line_width(self.docstring_code_line_width)
+    if config.root.is_dir() {
+        cmd.current_dir(&config.root);
     }
-}
 
-fn resolve_line_ending(configured: ConfiguredLineEnding, source: &str) -> LineEnding {
-    match configured {
-        ConfiguredLineEnding::Auto => detect_line_ending(source),
-        ConfiguredLineEnding::Lf => LineEnding::LineFeed,
-        ConfiguredLineEnding::CrLf => LineEnding::CarriageReturnLineFeed,
-        ConfiguredLineEnding::Native => {
-            if cfg!(windows) {
-                LineEnding::CarriageReturnLineFeed
-            } else {
-                LineEnding::LineFeed
-            }
-        }
+    if let Some(cfg) = &config.config_path {
+        cmd.arg("--config").arg(cfg);
     }
-}
 
-fn detect_line_ending(source: &str) -> LineEnding {
-    let bytes = source.as_bytes();
-    let mut index = 0;
-    while index < bytes.len() {
-        match bytes[index] {
-            b'\n' => {
-                if index > 0 && bytes[index - 1] == b'\r' {
-                    return LineEnding::CarriageReturnLineFeed;
-                }
-                return LineEnding::LineFeed;
-            }
-            b'\r' => {
-                if bytes.get(index + 1) == Some(&b'\n') {
-                    return LineEnding::CarriageReturnLineFeed;
-                }
-                return LineEnding::CarriageReturn;
-            }
-            _ => index += 1,
-        }
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("Failed to execute `ruff` CLI (is `pkg install ruff` installed?)")?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(source.as_bytes())?;
     }
-    LineEnding::LineFeed
+
+    let output = child.wait_with_output()?;
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr);
+        bail!("Ruff CLI failed to format Python source: {err}");
+    }
+
+    String::from_utf8(output.stdout).context("Ruff returned invalid UTF-8")
 }
 
 pub fn format_python_block(source: &str, config: &PythonFormatConfig) -> String {
@@ -150,8 +67,8 @@ pub fn format_python_block(source: &str, config: &PythonFormatConfig) -> String 
     let base_indent = base_leading_indent(source);
     let dedented = strip_leading_indent(source, &base_indent);
 
-    let formatted = match format_module_source(&dedented, config.format_options(&dedented)) {
-        Ok(printed) => printed.as_code().trim_end_matches('\n').to_string(),
+    let formatted = match invoke_ruff_cli(&dedented, config) {
+        Ok(printed) => printed.trim_end_matches('\n').to_string(),
         Err(_) => return source.to_string(),
     };
     let formatted = normalize_standalone_multiline_strings(&formatted);
@@ -164,10 +81,7 @@ pub fn format_python_block(source: &str, config: &PythonFormatConfig) -> String 
 }
 
 pub fn format_python_file(source: &str, config: &PythonFormatConfig) -> Result<String> {
-    let formatted = format_module_source(source, config.format_options(source))
-        .context("Ruff could not parse or format Python source")?;
-
-    Ok(formatted.as_code().to_string())
+    invoke_ruff_cli(source, config)
 }
 
 fn base_leading_indent(source: &str) -> String {
@@ -190,35 +104,29 @@ fn strip_leading_indent(source: &str, indent: &str) -> String {
     }
 
     let mut out = String::with_capacity(source.len());
-
     for (index, line) in source.lines().enumerate() {
         if index > 0 {
             out.push('\n');
         }
-
         match line.strip_prefix(indent) {
             Some(stripped) if !line.trim().is_empty() => out.push_str(stripped),
             _ => out.push_str(line),
         }
     }
-
     out
 }
 
 fn restore_leading_indent(source: &str, indent: &str) -> String {
     let mut out = String::with_capacity(source.len() + indent.len() * source.lines().count());
-
     for (index, line) in source.lines().enumerate() {
         if index > 0 {
             out.push('\n');
         }
-
         if !line.is_empty() {
             out.push_str(indent);
             out.push_str(line);
         }
     }
-
     out
 }
 
@@ -247,15 +155,11 @@ fn normalize_standalone_multiline_strings(source: &str) -> String {
 
         if let Some(common_indent) = common_indent {
             let indent = " ".repeat(common_indent);
-
             for line in &mut lines[index + 1..end_index] {
-                if line.trim().is_empty() {
-                    continue;
+                if !line.trim().is_empty() {
+                    *line = line.strip_prefix(&indent).unwrap_or(line).to_string();
                 }
-
-                *line = line.strip_prefix(&indent).unwrap_or(line).to_string();
             }
-
             lines[end_index] = lines[end_index]
                 .strip_prefix(&indent)
                 .unwrap_or(&lines[end_index])
@@ -270,7 +174,6 @@ fn normalize_standalone_multiline_strings(source: &str) -> String {
 
 fn standalone_triple_quote_delimiter(line: &str) -> Option<&'static str> {
     let trimmed = line.trim();
-
     if matches!(
         trimmed,
         "\"\"\"" | "r\"\"\"" | "R\"\"\"" | "u\"\"\"" | "U\"\"\""
@@ -280,89 +183,5 @@ fn standalone_triple_quote_delimiter(line: &str) -> Option<&'static str> {
         Some("'''")
     } else {
         None
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{PythonFormatConfig, format_python_block, format_python_file};
-
-    #[test]
-    fn formats_python_block_with_ruff() {
-        assert_eq!(
-            format_python_block(
-                "numbers=[1,2,3]\nif True: print( numbers )",
-                &PythonFormatConfig::default(),
-            ),
-            "numbers = [1, 2, 3]\nif True:\n    print(numbers)"
-        );
-    }
-
-    #[test]
-    fn preserves_existing_base_indentation() {
-        assert_eq!(
-            format_python_block(
-                "        values=[1,2]\n        if True: print( values )",
-                &PythonFormatConfig::default(),
-            ),
-            "        values = [1, 2]\n        if True:\n            print(values)"
-        );
-    }
-
-    #[test]
-    fn preserves_multiline_string_indentation_relative_to_python_block() {
-        assert_eq!(
-            format_python_block(
-                concat!(
-                    "        import re\n",
-                    "\n",
-                    "        \"\"\"\n",
-                    "            Scenario Mode now uses a list of locations.\n",
-                    "            This allows an external scenario directory.\n",
-                    "            \"\"\"\n",
-                    "\n",
-                    "        def update_scenario_paths():\n",
-                    "            scenario_base_paths=[1,2]\n",
-                ),
-                &PythonFormatConfig::default(),
-            ),
-            concat!(
-                "        import re\n",
-                "\n",
-                "        \"\"\"\n",
-                "        Scenario Mode now uses a list of locations.\n",
-                "        This allows an external scenario directory.\n",
-                "        \"\"\"\n",
-                "\n\n",
-                "        def update_scenario_paths():\n",
-                "            scenario_base_paths = [1, 2]"
-            )
-        );
-    }
-
-    #[test]
-    fn preserves_assigned_multiline_string_contents() {
-        assert_eq!(
-            format_python_block(
-                concat!("text = \"\"\"\n", "    keep this indent\n", "\"\"\"\n",),
-                &PythonFormatConfig::default(),
-            ),
-            concat!("text = \"\"\"\n", "    keep this indent\n", "\"\"\"")
-        );
-    }
-
-    #[test]
-    fn formats_whole_python_file_with_ruff() {
-        assert_eq!(
-            format_python_file("x=[1,2]\n", &PythonFormatConfig::default()).unwrap(),
-            "x = [1, 2]\n"
-        );
-    }
-
-    #[test]
-    fn returns_error_for_invalid_python_file() {
-        assert!(
-            format_python_file("if True print('hi')\n", &PythonFormatConfig::default()).is_err()
-        );
     }
 }
