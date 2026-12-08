@@ -9,10 +9,8 @@ fn create_temp_test_dir(name: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!(
-        "rpyfmt-cli-{name}-{}-{unique}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("rpyfmt-cli-{name}-{}-{unique}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     dir
 }
