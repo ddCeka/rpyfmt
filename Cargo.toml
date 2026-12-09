@@ -1,6 +1,6 @@
 [package]
 name = "rpyfmt"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 repository = "https://github.com/ddCeka/rpyfmt"
 description = "An opinionated source code formatter for Ren'Py script."
