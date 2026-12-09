@@ -24,6 +24,8 @@ struct LexerContext {
     input_dir: PathBuf,
 }
 
+type LineEntry = (PathBuf, usize, String);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FormatMode {
     Write,
@@ -134,7 +136,7 @@ fn ren_py_to_rpy(data: &str, filename: Option<&PathBuf>) -> Result<String> {
     Ok(result)
 }
 
-fn munge_filename(path: &PathBuf) -> Result<String> {
+fn munge_filename(path: &Path) -> Result<String> {
     let mut stem = String::from_utf8(path.file_stem().unwrap().to_str().unwrap().into()).unwrap();
     if stem.ends_with("_ren") && path.extension() == Some("py".as_ref()) {
         stem = stem.strip_suffix("_ren").unwrap().into();
@@ -201,10 +203,7 @@ fn match_logical_word(s: &str, pos: usize) -> (&str, bool, usize) {
     (word, false, end)
 }
 
-fn list_logical_lines(
-    ctx: &LexerContext,
-    path: &PathBuf,
-) -> Result<(Vec<(PathBuf, usize, String)>, CommentMap)> {
+fn list_logical_lines(ctx: &LexerContext, path: &PathBuf) -> Result<(Vec<LineEntry>, CommentMap)> {
     let data = fs::read_to_string(path)?;
     list_logical_lines_from_source(ctx, path, &data)
 }
@@ -213,7 +212,7 @@ fn list_logical_lines_from_source(
     ctx: &LexerContext,
     path: &PathBuf,
     source: &str,
-) -> Result<(Vec<(PathBuf, usize, String)>, CommentMap)> {
+) -> Result<(Vec<LineEntry>, CommentMap)> {
     let mut data = source.to_owned();
     let stem = path.file_stem().unwrap().to_str().unwrap();
 
@@ -227,7 +226,7 @@ fn list_logical_lines_from_source(
     data.push('\n');
     data.push('\n');
 
-    let mut result: Vec<(PathBuf, usize, String)> = vec![];
+    let mut result: Vec<LineEntry> = vec![];
     let mut comment_map: CommentMap = BTreeMap::new();
     let line_number = 1;
     let mut number = line_number;
@@ -520,7 +519,7 @@ pub fn group_logical_lines(lines: Vec<(PathBuf, usize, String)>) -> Result<Vec<B
 pub fn list_logical_lines_for_path(
     input_dir: &Path,
     input_file: &PathBuf,
-) -> Result<(Vec<(PathBuf, usize, String)>, CommentMap)> {
+) -> Result<(Vec<LineEntry>, CommentMap)> {
     let ctx = LexerContext {
         input_dir: input_dir.to_path_buf(),
     };

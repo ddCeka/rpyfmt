@@ -95,21 +95,8 @@ impl Formatter {
     fn emit_sl_displayable(&mut self, node: &slast::Displayable) {
         let mut line = node.name.clone();
         if !node.positional.is_empty() {
-            let rendered = node
-                .positional
-                .iter()
-                .map(|positional| {
-                    if node.name == "textbutton" || node.name == "label" {
-                        positional.clone()
-                    } else if node.name == "text" {
-                        positional.clone()
-                    } else {
-                        positional.clone()
-                    }
-                })
-                .collect::<Vec<_>>();
             line.push(' ');
-            line.push_str(&rendered.join(" "));
+            line.push_str(&node.positional.join(" "));
         }
 
         let needs_block = node.variable.is_some()

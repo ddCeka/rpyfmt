@@ -4,11 +4,11 @@ use crate::{
         EarlyPython, EndTranslate, Hide, If, Image, ImageSpecifier, Init, InitOffset, Jump, Label,
         LayeredImage, LayeredImageAlways, LayeredImageAttribute, LayeredImageChild,
         LayeredImageCondition, LayeredImageConditionGroup, LayeredImageDisplayable,
-        LayeredImageGroup, LayeredImageProperty, LayeredImagePropertyValue, Menu, Parameter,
-        ParameterKind, ParameterSignature, Pass, PauseStatement, Python, PythonOneLine, RPY,
-        Return, Say, Scene, Screen, ScreenStatement, Show, ShowLayer, Style, Testcase, Testsuite,
-        Transform, Translate, TranslateBlock, TranslateEarlyBlock, TranslateString, UserStatement,
-        While, WindowAutoStatement, WindowStatement, With,
+        LayeredImageGroup, LayeredImageProperty, LayeredImagePropertyValue, Menu, MenuItem,
+        Parameter, ParameterKind, ParameterSignature, Pass, PauseStatement, Python, PythonOneLine,
+        RPY, Return, Say, Scene, Screen, ScreenStatement, Show, ShowLayer, Style, Testcase,
+        Testsuite, Transform, Translate, TranslateBlock, TranslateEarlyBlock, TranslateString,
+        UserStatement, While, WindowAutoStatement, WindowStatement, With,
     },
     atl::{
         AtlStatement, RawBlock, RawChild, RawChoice, RawContainsExpr, RawEvent, RawFunction,
@@ -63,7 +63,7 @@ pub trait Parser {
 #[derive(Debug, Clone)]
 pub enum ParseNodes {
     None,
-    One(AstNode),
+    One(Box<AstNode>),
     Many(Vec<AstNode>),
 }
 
@@ -71,7 +71,7 @@ impl ParseNodes {
     pub fn into_vec(self) -> Vec<AstNode> {
         match self {
             ParseNodes::None => vec![],
-            ParseNodes::One(node) => vec![node],
+            ParseNodes::One(node) => vec![*node],
             ParseNodes::Many(nodes) => nodes,
         }
     }
@@ -79,7 +79,7 @@ impl ParseNodes {
 
 impl From<AstNode> for ParseNodes {
     fn from(value: AstNode) -> Self {
-        ParseNodes::One(value)
+        ParseNodes::One(Box::new(value))
     }
 }
 
@@ -87,7 +87,9 @@ impl From<Vec<AstNode>> for ParseNodes {
     fn from(value: Vec<AstNode>) -> Self {
         match value.len() {
             0 => ParseNodes::None,
-            1 => ParseNodes::One(value.into_iter().next().expect("length checked above")),
+            1 => ParseNodes::One(Box::new(
+                value.into_iter().next().expect("length checked above"),
+            )),
             _ => ParseNodes::Many(value),
         }
     }
@@ -1336,7 +1338,7 @@ fn parse_menu(
     let mut with_ = None;
     let mut set = None;
 
-    let mut items: Vec<(Option<String>, Option<String>, Option<Vec<AstNode>>)> = vec![];
+    let mut items: Vec<MenuItem> = vec![];
     let mut item_arguments = vec![];
 
     while l.advance() {
@@ -1402,7 +1404,7 @@ fn parse_menu(
             )?;
 
             if let Some(AstNode::Say(node)) = say_ast.as_ref().and_then(|nodes| nodes.first()) {
-                say_caption = Some(node.clone());
+                say_caption = Some(Box::new(node.clone()));
             }
 
             l.expect_eol()?;

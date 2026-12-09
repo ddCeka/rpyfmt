@@ -232,14 +232,16 @@ pub struct Jump {
     pub global_label: Option<String>,
 }
 
+pub type MenuItem = (Option<String>, Option<String>, Option<Vec<AstNode>>);
+
 #[derive(Debug, Clone, Default)]
 pub struct Menu {
     pub loc: (PathBuf, usize),
-    pub items: Vec<(Option<String>, Option<String>, Option<Vec<AstNode>>)>,
+    pub items: Vec<MenuItem>,
     pub set: Option<String>,
     pub with_: Option<String>,
     pub has_caption: bool,
-    pub say_caption: Option<Say>,
+    pub say_caption: Option<Box<Say>>,
     pub arguments: Option<ArgumentInfo>,
     pub item_arguments: Vec<Option<ArgumentInfo>>,
     pub statement_start: Option<Box<AstNode>>,

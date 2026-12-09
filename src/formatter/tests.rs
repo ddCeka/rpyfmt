@@ -677,7 +677,6 @@ fn keeps_comments_inside_atl_blocks() {
                 statements: vec![Some(AtlStatement::RawMultipurpose(statement))],
                 ..Default::default()
             }),
-            ..Default::default()
         })],
         ..Default::default()
     })];

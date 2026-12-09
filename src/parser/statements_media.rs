@@ -104,11 +104,13 @@ impl Parser for Say {
             },
         };
 
-        if who.is_some() && !what.is_empty() {
+        if let Some(who) = who
+            && !what.is_empty()
+        {
             let rv = finish_say(
                 lex,
                 loc,
-                Some(who.expect("who checked above").trim().to_string()),
+                Some(who.trim().to_string()),
                 what,
                 attributes,
                 temporary_attributes,
