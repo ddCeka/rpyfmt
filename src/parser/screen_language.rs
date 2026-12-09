@@ -780,6 +780,7 @@ fn parse_displayable_block(
         .iter()
         .map(|(name, _)| name.clone())
         .collect::<HashSet<_>>();
+    let mut child_seen_properties = HashSet::new();
 
     if !sub.advance() {
         return Ok(());
@@ -794,7 +795,7 @@ fn parse_displayable_block(
             if displayable.layout_child.is_some() {
                 return Err(sub.parse_error("the has statement may only appear once"));
             }
-            displayable.layout_child = Some(Box::new(parse_node(
+            let child_node = parse_node(
                 &mut sub,
                 BlockContext {
                     container_name: spec.name,
@@ -805,7 +806,15 @@ fn parse_displayable_block(
                         allowed_names: None,
                     }),
                 },
-            )?));
+            )?;
+            if let slast::Node::Displayable(ref child_disp) = child_node {
+                child_seen_properties = child_disp
+                    .properties
+                    .iter()
+                    .map(|(name, _)| name.clone())
+                    .collect();
+            }
+            displayable.layout_child = Some(Box::new(child_node));
             continue;
         }
         sub.revert(state);
@@ -826,7 +835,22 @@ fn parse_displayable_block(
         }
         sub.revert(state);
 
-        if try_parse_property_line(
+        if let Some(slast::Node::Displayable(child_disp)) = displayable.layout_child.as_deref_mut()
+        {
+            let child_default_props = displayable_spec(&child_disp.name)
+                .map(|s| s.default_properties)
+                .unwrap_or(true);
+            if try_parse_property_line(
+                &mut sub,
+                &mut child_disp.properties,
+                &mut child_seen_properties,
+                child_default_props,
+                &child_disp.name,
+                None,
+            )? {
+                continue;
+            }
+        } else if try_parse_property_line(
             &mut sub,
             &mut displayable.properties,
             &mut seen_properties,
