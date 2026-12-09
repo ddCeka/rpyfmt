@@ -100,15 +100,17 @@ pub struct UserStatement {
     pub code_block: Option<Vec<AstNode>>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub enum AudioOperation {
+    #[default]
     Play,
     Queue,
     Stop,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub enum AudioTarget {
+    #[default]
     Music,
     Sound,
     Generic(String),
@@ -140,8 +142,9 @@ pub struct ScreenName {
     pub expression: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub enum ScreenStatementKind {
+    #[default]
     Show,
     Call,
     Hide,
@@ -160,8 +163,9 @@ pub struct ScreenStatement {
     pub tag: Option<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub enum WindowKind {
+    #[default]
     Show,
     Hide,
 }
@@ -184,30 +188,6 @@ pub enum WindowAutoKind {
 pub struct WindowAutoStatement {
     pub loc: (PathBuf, usize),
     pub kind: WindowAutoKind,
-}
-
-impl Default for AudioOperation {
-    fn default() -> Self {
-        Self::Play
-    }
-}
-
-impl Default for AudioTarget {
-    fn default() -> Self {
-        Self::Music
-    }
-}
-
-impl Default for ScreenStatementKind {
-    fn default() -> Self {
-        Self::Show
-    }
-}
-
-impl Default for WindowKind {
-    fn default() -> Self {
-        Self::Show
-    }
 }
 
 impl Default for WindowAutoKind {

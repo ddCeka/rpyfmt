@@ -853,42 +853,42 @@ impl Formatter {
     pub(crate) fn emit_translate_block(&mut self, node: &TranslateBlock) {
         let language = node.language.as_deref().unwrap_or("None");
 
-        if node.block.len() == 1 {
-            if let crate::ast::AstNode::Style(style) = &node.block[0] {
-                let mut line = format!("translate {language} style {}", style.name);
-                if let Some(parent) = &style.parent {
-                    line.push_str(&format!(" is {parent}"));
-                }
-                line.push(':');
-                self.line_with_trailing(&line);
-
-                self.indented(|formatter| {
-                    let mut clauses = vec![];
-                    if style.clear {
-                        clauses.push(String::from("clear"));
-                    }
-                    if let Some(take) = &style.take {
-                        clauses.push(format!("take {take}"));
-                    }
-                    for delattr in &style.delattr {
-                        clauses.push(format!("del {delattr}"));
-                    }
-                    if let Some(variant) = &style.variant {
-                        clauses.push(format!("variant {variant}"));
-                    }
-
-                    let mut properties = style.properties.iter().collect::<Vec<_>>();
-                    properties.sort_by(|a, b| a.0.cmp(b.0));
-                    for (name, expr) in properties {
-                        clauses.push(format!("{name} {expr}"));
-                    }
-
-                    for clause in clauses {
-                        formatter.line(&clause);
-                    }
-                });
-                return;
+        if node.block.len() == 1
+            && let crate::ast::AstNode::Style(style) = &node.block[0]
+        {
+            let mut line = format!("translate {language} style {}", style.name);
+            if let Some(parent) = &style.parent {
+                line.push_str(&format!(" is {parent}"));
             }
+            line.push(':');
+            self.line_with_trailing(&line);
+
+            self.indented(|formatter| {
+                let mut clauses = vec![];
+                if style.clear {
+                    clauses.push(String::from("clear"));
+                }
+                if let Some(take) = &style.take {
+                    clauses.push(format!("take {take}"));
+                }
+                for delattr in &style.delattr {
+                    clauses.push(format!("del {delattr}"));
+                }
+                if let Some(variant) = &style.variant {
+                    clauses.push(format!("variant {variant}"));
+                }
+
+                let mut properties = style.properties.iter().collect::<Vec<_>>();
+                properties.sort_by(|a, b| a.0.cmp(b.0));
+                for (name, expr) in properties {
+                    clauses.push(format!("{name} {expr}"));
+                }
+
+                for clause in clauses {
+                    formatter.line(&clause);
+                }
+            });
+            return;
         }
 
         self.line_with_trailing(&format!("translate {language}:"));
@@ -898,18 +898,17 @@ impl Formatter {
     pub(crate) fn emit_translate_early_block(&mut self, node: &TranslateEarlyBlock) {
         let language = node.language.as_deref().unwrap_or("None");
 
-        if node.block.len() == 1 {
-            if let crate::ast::AstNode::Python(python) = &node.block[0] {
-                let formatted_code =
-                    self.format_python_block_source(&python.python_code, python.loc.1);
-                self.line_with_trailing(&format!("translate {language} python:"));
-                self.indented(|formatter| {
-                    for code_line in formatted_code.lines() {
-                        formatter.line(code_line);
-                    }
-                });
-                return;
-            }
+        if node.block.len() == 1
+            && let crate::ast::AstNode::Python(python) = &node.block[0]
+        {
+            let formatted_code = self.format_python_block_source(&python.python_code, python.loc.1);
+            self.line_with_trailing(&format!("translate {language} python:"));
+            self.indented(|formatter| {
+                for code_line in formatted_code.lines() {
+                    formatter.line(code_line);
+                }
+            });
+            return;
         }
 
         self.line_with_trailing(&format!("translate {language}:"));

@@ -29,21 +29,23 @@ impl Parser for Jump {
     fn parse(&self, lex: &mut Lexer, loc: (PathBuf, usize)) -> Result<ParseNodes> {
         lex.expect_noblock()?;
 
-        let target;
-        let expression;
-        if lex.keyword("expression".into()).is_some() {
-            expression = true;
-            target = lex.require_or_error(
-                LexerType::Type(LexerTypeOptions::SimpleExpression),
-                "expected simple expression",
-            )?;
+        let (expression, target) = if lex.keyword("expression".into()).is_some() {
+            (
+                true,
+                lex.require_or_error(
+                    LexerType::Type(LexerTypeOptions::SimpleExpression),
+                    "expected simple expression",
+                )?,
+            )
         } else {
-            expression = false;
-            target = lex.require_or_error(
-                LexerType::Type(LexerTypeOptions::LabelName),
-                "expected label name",
-            )?;
-        }
+            (
+                false,
+                lex.require_or_error(
+                    LexerType::Type(LexerTypeOptions::LabelName),
+                    "expected label name",
+                )?,
+            )
+        };
 
         lex.expect_eol()?;
         lex.advance();

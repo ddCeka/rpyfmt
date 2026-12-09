@@ -177,15 +177,15 @@ pub enum RegexType {
     GlobalRegex(GlobalRegex),
 }
 
-impl Into<RegexType> for String {
-    fn into(self) -> RegexType {
-        RegexType::String(self)
+impl From<String> for RegexType {
+    fn from(val: String) -> Self {
+        RegexType::String(val)
     }
 }
 
-impl Into<RegexType> for &str {
-    fn into(self) -> RegexType {
-        RegexType::String(self.into())
+impl From<&str> for RegexType {
+    fn from(val: &str) -> Self {
+        RegexType::String(val.into())
     }
 }
 
@@ -324,7 +324,7 @@ impl Lexer {
         self.pos = 0;
         self.word_cache_pos = None;
 
-        return true;
+        true
     }
 
     pub fn unadvance(&mut self) {
@@ -357,7 +357,7 @@ impl Lexer {
         let substr = &self.text[self.pos..];
         let pattern = match regexp {
             RegexType::Simple(s) => {
-                if substr.starts_with(&s) {
+                if substr.starts_with(s) {
                     self.pos += s.len();
                     return Some(s.to_string());
                 }
@@ -422,13 +422,13 @@ impl Lexer {
         }
 
         self.pos = oldpos;
-        return None;
+        None
     }
 
     pub fn word(&mut self) -> Option<String> {
         if Some(self.pos) == self.word_cache_pos {
             self.pos = self.word_cache_newpos.unwrap();
-            if self.word_cache.len() == 0 {
+            if self.word_cache.is_empty() {
                 return None;
             }
             return Some(self.word_cache.clone());
@@ -444,11 +444,11 @@ impl Lexer {
 
     pub fn eol(&mut self) -> bool {
         self.skip_whitespace();
-        return self.pos >= self.text.len();
+        self.pos >= self.text.len()
     }
 
     pub fn has_block(&mut self) -> bool {
-        return self.subblock.len() > 0;
+        !self.subblock.is_empty()
     }
 
     pub fn subblock_lexer(&mut self, init: bool) -> Lexer {
@@ -512,12 +512,12 @@ impl Lexer {
                             }
                             _ => {}
                         };
-                    } else if c[0] == 'u' {
-                        if let Some(g2) = m.get(2) {
-                            let code = u32::from_str_radix(g2.as_str(), 16).unwrap();
-                            let c = char::from_u32(code).unwrap().to_string();
-                            s.replace_range(full_match.range(), &c);
-                        }
+                    } else if c[0] == 'u'
+                        && let Some(g2) = m.get(2)
+                    {
+                        let code = u32::from_str_radix(g2.as_str(), 16).unwrap();
+                        let c = char::from_u32(code).unwrap().to_string();
+                        s.replace_range(full_match.range(), &c);
                     }
                 }
             }
@@ -563,16 +563,13 @@ impl Lexer {
                 for s in sl {
                     let s = s.trim();
 
-                    if s.len() == 0 {
+                    if s.is_empty() {
                         continue;
                     }
 
                     let s: String = match &self.monologue_delimiter {
-                        Some(_) => RE_STRING_NEWLINE_REPLACE
-                            .clone()
-                            .replace_all(&s, " ")
-                            .into(),
-                        None => RE_SPACES.clone().replace_all(&s, " ").into(),
+                        Some(_) => RE_STRING_NEWLINE_REPLACE.clone().replace_all(s, " ").into(),
+                        None => RE_SPACES.clone().replace_all(s, " ").into(),
                     };
 
                     let re = RE_STRING_INTERNAL_1.clone();
@@ -598,12 +595,12 @@ impl Lexer {
                                 }
                                 _ => {}
                             };
-                        } else if c[0] == 'u' {
-                            if let Some(g2) = m.get(2) {
-                                let code = u32::from_str_radix(g2.as_str(), 16).unwrap();
-                                let c = char::from_digit(code, 10).unwrap().to_string();
-                                s.replace_range(capture.range(), &c);
-                            }
+                        } else if c[0] == 'u'
+                            && let Some(g2) = m.get(2)
+                        {
+                            let code = u32::from_str_radix(g2.as_str(), 16).unwrap();
+                            let c = char::from_digit(code, 10).unwrap().to_string();
+                            s.replace_range(capture.range(), &c);
                         }
                     }
                 }
@@ -725,7 +722,7 @@ impl Lexer {
 
         match local_name {
             Some(local_name) => Some(format!("{}.{local_name}", global_name.unwrap())),
-            None => return Some(global_name.unwrap()),
+            None => Some(global_name.unwrap()),
         }
     }
 
@@ -922,11 +919,11 @@ impl Lexer {
 
         // println!("text: {:?}", text);
 
-        if text.len() == 0 {
+        if text.is_empty() {
             return Ok(None);
         }
 
-        Ok(Some(text.into()))
+        Ok(Some(text))
     }
 
     pub fn checkpoint(&mut self) -> LexerState {
@@ -940,11 +937,11 @@ impl Lexer {
         let oldpos = self.pos;
         let rv = self.rmatch(RegexType::GlobalRegex(GlobalRegex::ImageName));
 
-        if rv == Some("r".into()) || rv == Some("u".into()) {
-            if ['"', '\'', '`'].contains(&self.text.chars().nth(self.pos).unwrap()) {
-                self.pos = oldpos;
-                return None;
-            }
+        if (rv == Some("r".into()) || rv == Some("u".into()))
+            && ['"', '\'', '`'].contains(&self.text.chars().nth(self.pos).unwrap())
+        {
+            self.pos = oldpos;
+            return None;
         }
 
         if rv.as_deref().is_some_and(is_keyword) {
@@ -978,7 +975,7 @@ impl Lexer {
     }
 
     pub fn expect_block(&mut self) -> Result<()> {
-        if self.subblock.len() == 0 {
+        if self.subblock.is_empty() {
             return Err(self.parse_error("expected a non-empty block."));
         }
 
@@ -986,7 +983,7 @@ impl Lexer {
     }
 
     pub fn expect_noblock(&mut self) -> Result<()> {
-        if self.subblock.len() > 0 {
+        if !self.subblock.is_empty() {
             let mut ll = self.subblock_lexer(false);
             ll.advance();
             return Err(self.parse_error("Line is indented, but the preceding statement does not expect a block. Please check this line's indentation. You may have forgotten a colon (:)."));
@@ -1003,7 +1000,7 @@ impl Lexer {
         let pos = self.pos;
         self.pos = self.text.len();
         let rv = self.text[pos..].to_string();
-        if rv.len() == 0 {
+        if rv.is_empty() {
             return None;
         }
         Some(rv)
@@ -1025,7 +1022,7 @@ impl Lexer {
         self.pos = self.text.len();
         let rv = self.text[pos..].trim().to_string();
 
-        if rv.len() == 0 {
+        if rv.is_empty() {
             return None;
         }
 
@@ -1033,7 +1030,7 @@ impl Lexer {
     }
 
     pub fn integer(&mut self) -> Option<String> {
-        self.rmatch(RegexType::GlobalRegex(GlobalRegex::Integer).into())
+        self.rmatch(RegexType::GlobalRegex(GlobalRegex::Integer))
     }
 
     pub fn dotted_name(&mut self) -> Result<Option<String>> {
@@ -1061,7 +1058,7 @@ impl Lexer {
 
         process(&mut rv, &mut line, &self.subblock, "");
 
-        if rv.len() == 0 {
+        if rv.is_empty() {
             return None;
         }
 

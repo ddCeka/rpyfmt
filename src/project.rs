@@ -67,13 +67,11 @@ fn ren_py_to_rpy(data: &str, filename: Option<&PathBuf>) -> Result<String> {
     let mut open_linenumber = 0;
 
     for (line_num, line) in data.lines().enumerate() {
-        if state != 1 {
-            if line.starts_with("\"\"\"renpy") {
-                state = 1;
-                result.push('\n');
-                open_linenumber = line_num;
-                continue;
-            }
+        if state != 1 && line.starts_with("\"\"\"renpy") {
+            state = 1;
+            result.push('\n');
+            open_linenumber = line_num;
+            continue;
         }
         if state == 1 {
             if line == "\"\"\"" {
@@ -117,22 +115,19 @@ fn ren_py_to_rpy(data: &str, filename: Option<&PathBuf>) -> Result<String> {
         }
     }
 
-    match filename {
-        Some(path) => {
-            if state == 0 {
-                bail!(
-                    "In {}, there are no \"\"\"renpy blocks, so every line is ignored.",
-                    path.display()
-                )
-            } else if state == 1 {
-                bail!(
-                    "In {}, there is an open \"\"\"renpy block at line {} that is not terminated by \"\"\".",
-                    path.display(),
-                    open_linenumber
-                )
-            }
+    if let Some(path) = filename {
+        if state == 0 {
+            bail!(
+                "In {}, there are no \"\"\"renpy blocks, so every line is ignored.",
+                path.display()
+            )
+        } else if state == 1 {
+            bail!(
+                "In {}, there is an open \"\"\"renpy block at line {} that is not terminated by \"\"\".",
+                path.display(),
+                open_linenumber
+            )
         }
-        None => {}
     }
 
     result.pop();
@@ -270,7 +265,7 @@ fn list_logical_lines_from_source(
                 if let Some(ref comment_text) = trailing_comment {
                     comment_map
                         .entry(start_number)
-                        .or_insert_with(Vec::new)
+                        .or_default()
                         .push(Comment::Trailing {
                             text: comment_text.clone(),
                             line_number: start_number,
@@ -282,7 +277,7 @@ fn list_logical_lines_from_source(
                     pending_standalone.iter().for_each(|sc| {
                         comment_map
                             .entry(start_number)
-                            .or_insert_with(Vec::new)
+                            .or_default()
                             .push(sc.clone());
                     });
                     if !pending_standalone.is_empty() {
@@ -447,7 +442,7 @@ fn list_logical_lines_from_source(
     if !pending_standalone.is_empty() {
         comment_map
             .entry(EOF_LINE)
-            .or_insert_with(Vec::new)
+            .or_default()
             .extend(pending_standalone);
     }
 
@@ -705,7 +700,7 @@ pub fn format_source(
             let (ast, comments) = parse_file_ast_from_source(input_dir, input_file, existing)?;
             format_ast_with_config_owned(&ast, comments, python_format_config.clone())
         }
-        "py" => format_python_file(&existing, python_format_config)
+        "py" => format_python_file(existing, python_format_config)
             .with_context(|| format!("Failed to format {}", input_file.display()))?,
         _ => bail!("Unsupported file type for {}", input_file.display()),
     };

@@ -13,20 +13,15 @@ pub struct ParseTrie {
 
 impl ParseTrie {
     pub fn new() -> ParseTrie {
-        let parser = ParseTrie {
+        ParseTrie {
             default: None,
             words: HashMap::new(),
-        };
-
-        parser
+        }
     }
 
     pub fn add(&mut self, name: &[&'static str], parser: Box<dyn Parser + Send + Sync>) {
         if let Some((first, rest)) = name.split_first() {
-            self.words
-                .entry(first)
-                .or_insert_with(ParseTrie::new)
-                .add(rest, parser);
+            self.words.entry(first).or_default().add(rest, parser);
         } else {
             self.default = Some(parser);
         }
@@ -62,5 +57,11 @@ impl ParseTrie {
             Some(parse_cmd) => parse_cmd.parse(lex, loc),
             None => Say::default().parse(lex, loc),
         }
+    }
+}
+
+impl Default for ParseTrie {
+    fn default() -> Self {
+        Self::new()
     }
 }

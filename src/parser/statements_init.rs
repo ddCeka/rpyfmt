@@ -128,8 +128,7 @@ impl Parser for Python {
 
         let python_code = lex
             .python_block()
-            .ok_or_else(|| lex.parse_error("expected python block"))?
-            .into();
+            .ok_or_else(|| lex.parse_error("expected python block"))?;
 
         lex.advance();
 
@@ -223,15 +222,14 @@ impl Parser for Define {
             lex.require_or_error(LexerType::String(r"\]".into()), "expected ']'")?;
         }
 
-        let operator;
-        if lex.rmatch(r"\+=".into()).is_some() {
-            operator = "+=";
+        let operator = if lex.rmatch(r"\+=".into()).is_some() {
+            "+="
         } else if lex.rmatch(r"\|=".into()).is_some() {
-            operator = "|=";
+            "|="
         } else {
             lex.require_or_error(LexerType::String("=".into()), "expected '='")?;
-            operator = "=";
-        }
+            "="
+        };
 
         let expr = lex.rest();
         if expr.is_none() {

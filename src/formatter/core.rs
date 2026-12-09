@@ -133,10 +133,10 @@ impl Formatter {
             && self.previous_node_kind.is_some()
         {
             self.blank_line();
-        } else if let Some(previous_kind) = self.previous_node_kind {
-            if matches!(kind, NodeKind::Block) || matches!(previous_kind, NodeKind::Block) {
-                self.blank_line();
-            }
+        } else if let Some(previous_kind) = self.previous_node_kind
+            && (matches!(kind, NodeKind::Block) || matches!(previous_kind, NodeKind::Block))
+        {
+            self.blank_line();
         }
         self.previous_node_kind = Some(kind);
 
@@ -226,11 +226,7 @@ impl Formatter {
     }
 
     fn init_emits_block(&self, node: &crate::ast::Init) -> bool {
-        if self.try_init_emits_implicit(node) {
-            return false;
-        }
-
-        true
+        !self.try_init_emits_implicit(node)
     }
 
     fn try_init_emits_implicit(&self, node: &crate::ast::Init) -> bool {

@@ -738,19 +738,18 @@ fn parse_displayable(
         }
 
         let state = lex.checkpoint();
-        if lex.keyword("at".into()).is_some() {
-            if lex.keyword("transform".into()).is_some()
-                && lex.rmatch(RegexType::Simple(":")).is_some()
-            {
-                if displayable.atl_transform.is_some() {
-                    return Err(lex.parse_error("more than one 'at transform' block is given"));
-                }
-                lex.expect_eol()?;
-                lex.expect_block()?;
-                displayable.atl_transform = Some(parse_atl(&mut lex.subblock_lexer(false))?);
-                lex.advance();
-                return Ok(slast::Node::Displayable(displayable));
+        if lex.keyword("at".into()).is_some()
+            && lex.keyword("transform".into()).is_some()
+            && lex.rmatch(RegexType::Simple(":")).is_some()
+        {
+            if displayable.atl_transform.is_some() {
+                return Err(lex.parse_error("more than one 'at transform' block is given"));
             }
+            lex.expect_eol()?;
+            lex.expect_block()?;
+            displayable.atl_transform = Some(parse_atl(&mut lex.subblock_lexer(false))?);
+            lex.advance();
+            return Ok(slast::Node::Displayable(displayable));
         }
         lex.revert(state);
 
@@ -812,19 +811,18 @@ fn parse_displayable_block(
         sub.revert(state);
 
         let state = sub.checkpoint();
-        if sub.keyword("at".into()).is_some() {
-            if sub.keyword("transform".into()).is_some()
-                && sub.rmatch(RegexType::Simple(":")).is_some()
-            {
-                if displayable.atl_transform.is_some() {
-                    return Err(sub.parse_error("more than one 'at transform' block is given"));
-                }
-                sub.expect_eol()?;
-                sub.expect_block()?;
-                displayable.atl_transform = Some(parse_atl(&mut sub.subblock_lexer(false))?);
-                sub.advance();
-                continue;
+        if sub.keyword("at".into()).is_some()
+            && sub.keyword("transform".into()).is_some()
+            && sub.rmatch(RegexType::Simple(":")).is_some()
+        {
+            if displayable.atl_transform.is_some() {
+                return Err(sub.parse_error("more than one 'at transform' block is given"));
             }
+            sub.expect_eol()?;
+            sub.expect_block()?;
+            displayable.atl_transform = Some(parse_atl(&mut sub.subblock_lexer(false))?);
+            sub.advance();
+            continue;
         }
         sub.revert(state);
 
@@ -876,17 +874,17 @@ fn parse_block(lex: &mut Lexer, ctx: BlockContext<'_>) -> Result<slast::Block> {
     }
 
     while !lex.eob {
-        if let Some(property_ctx) = ctx.property_context {
-            if try_parse_property_line(
+        if let Some(property_ctx) = ctx.property_context
+            && try_parse_property_line(
                 lex,
                 &mut block.properties,
                 &mut seen_properties,
                 property_ctx.allow_default_properties,
                 property_ctx.owner,
                 property_ctx.allowed_names,
-            )? {
-                continue;
-            }
+            )?
+        {
+            continue;
         }
 
         block.children.push(parse_node(lex, ctx)?);

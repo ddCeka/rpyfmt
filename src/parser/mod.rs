@@ -346,7 +346,7 @@ fn parse_image_name(lex: &mut Lexer, string: bool, nodash: bool) -> Result<Optio
 
     if nodash {
         for (i, p) in rv.iter().zip(points) {
-            if i.len() > 0 && i.chars().nth(0) == Some('-') {
+            if !i.is_empty() && i.starts_with('-') {
                 lex.revert(p);
                 lex.skip_whitespace();
                 return Err(lex.parse_error("image name components may not begin with a '-'."));
@@ -421,7 +421,7 @@ fn parse_image_specifier(lex: &mut Lexer) -> Result<ImageSpecifier> {
         // println!("pos before at: {}", lex.pos);
         if lex.keyword("at".into()).is_some() {
             // println!("pos after at: {}", lex.pos);
-            if at_list.len() > 0 {
+            if !at_list.is_empty() {
                 return Err(lex.parse_error("multiple at clauses are prohibited."));
             } else {
                 // println!("requiring simple expression");
@@ -454,7 +454,7 @@ fn parse_image_specifier(lex: &mut Lexer) -> Result<ImageSpecifier> {
         }
 
         if lex.keyword("behind".into()).is_some() {
-            if behind.len() > 0 {
+            if !behind.is_empty() {
                 return Err(lex.parse_error("multiple behind clauses are prohibited."));
             }
 
@@ -739,60 +739,55 @@ pub(super) fn parse_atl(lex: &mut Lexer) -> Result<RawBlock> {
                         LexerType::Type(LexerTypeOptions::SimpleExpression),
                         "expected simple expression",
                     )?;
-                    rm.add_circles(expr.into());
+                    rm.add_circles(expr);
                     continue;
                 }
 
                 cp = ll.checkpoint();
 
-                match ll.name() {
-                    Some(prop) => {
-                        // println!("try parsing as property: {:?}", prop);
-                        if ATL_PROPERTIES.contains(prop.as_str()) || prop.starts_with("u_") {
-                            let expr = ll.require_or_error(
+                if let Some(prop) = ll.name() {
+                    // println!("try parsing as property: {:?}", prop);
+                    if ATL_PROPERTIES.contains(prop.as_str()) || prop.starts_with("u_") {
+                        let expr = ll.require_or_error(
+                            LexerType::Type(LexerTypeOptions::SimpleExpression),
+                            "expected simple expression",
+                        )?;
+
+                        let mut knots = vec![];
+
+                        while ll.keyword("knot".into()).is_some() {
+                            knots.push(ll.require_or_error(
                                 LexerType::Type(LexerTypeOptions::SimpleExpression),
                                 "expected simple expression",
-                            )?;
-
-                            let mut knots = vec![];
-
-                            while ll.keyword("knot".into()).is_some() {
-                                knots.push(ll.require_or_error(
-                                    LexerType::Type(LexerTypeOptions::SimpleExpression),
-                                    "expected simple expression",
-                                )?);
-                            }
-
-                            if knots.len() > 0 {
-                                if prop == "orientation" {
-                                    return Err(
-                                        lex.parse_error("Orientation doesn't support spline.")
-                                    );
-                                }
-                                // println!("add spline");
-                                knots.push(expr);
-                                rm.add_spline(prop, knots);
-                            } else {
-                                // println!("add property");
-                                let addprop_rv = rm.add_property(prop.clone(), expr);
-
-                                if addprop_rv == Some(prop.clone()) {
-                                    return Err(lex.parse_error(format!(
-                                        "property {prop} is given a value more than once"
-                                    )));
-                                } else if let Some(conflict) = addprop_rv {
-                                    return Err(lex.parse_error(format!(
-                                        "properties {prop} and {} conflict with each other",
-                                        conflict
-                                    )));
-                                }
-                            }
-
-                            // println!("continue to next iter");
-                            continue;
+                            )?);
                         }
+
+                        if !knots.is_empty() {
+                            if prop == "orientation" {
+                                return Err(lex.parse_error("Orientation doesn't support spline."));
+                            }
+                            // println!("add spline");
+                            knots.push(expr);
+                            rm.add_spline(prop, knots);
+                        } else {
+                            // println!("add property");
+                            let addprop_rv = rm.add_property(prop.clone(), expr);
+
+                            if addprop_rv == Some(prop.clone()) {
+                                return Err(lex.parse_error(format!(
+                                    "property {prop} is given a value more than once"
+                                )));
+                            } else if let Some(conflict) = addprop_rv {
+                                return Err(lex.parse_error(format!(
+                                    "properties {prop} and {} conflict with each other",
+                                    conflict
+                                )));
+                            }
+                        }
+
+                        // println!("continue to next iter");
+                        continue;
                     }
-                    None => {}
                 }
 
                 // println!("try parsing as simple expression: {:?}", &ll.text[ll.pos..]);
@@ -942,7 +937,7 @@ fn finish_say(
     temporary_attributes: Option<Vec<String>>,
     interact: bool,
 ) -> Result<Option<Vec<AstNode>>> {
-    if what.len() == 0 {
+    if what.is_empty() {
         return Ok(None);
     }
 
@@ -1012,7 +1007,7 @@ fn finish_say(
                 who: who.clone(),
                 what: i,
                 with: with.clone(),
-                interact: interact.clone(),
+                interact,
                 attributes: attributes.clone(),
                 arguments: arguments.clone(),
                 temporary_attributes: temporary_attributes.clone(),
@@ -1046,7 +1041,7 @@ fn say_attributes(lex: &mut Lexer) -> Option<Vec<String>> {
         ));
     }
 
-    if attributes.len() > 0 {
+    if !attributes.is_empty() {
         return Some(attributes);
     }
 
@@ -1283,9 +1278,9 @@ fn parse_layered_image_attribute_line(
 
         if let Some(displayable) = parse_layered_image_displayable(lex)? {
             if attribute.displayable.is_some() {
-                return Err(lex.parse_error(format!(
-                    "An attribute can only have zero or one displayable, two found."
-                )));
+                return Err(lex.parse_error(
+                    "An attribute can only have zero or one displayable, two found.".to_string(),
+                ));
             }
             let got_block = matches!(displayable, LayeredImageDisplayable::Atl(_));
             attribute.displayable = Some(displayable);
@@ -1385,7 +1380,7 @@ fn parse_menu(
             },
         };
 
-        if who.is_some() && what.len() > 0 {
+        if who.is_some() && !what.is_empty() {
             if has_caption {
                 return Err(
                     lex.parse_error("Say menuitems and captions may not exist in the same menu.")
@@ -1424,7 +1419,7 @@ fn parse_menu(
         }
 
         if l.eol() {
-            if l.subblock.len() > 0 {
+            if !l.subblock.is_empty() {
                 return Err(lex.parse_error("Line is followed by a block, despite not being a menu choice. Did you forget a colon at the end of the line?"));
             }
 
@@ -1537,27 +1532,24 @@ fn parse_clause(rv: &mut Style, lex: &mut Lexer) -> Result<bool> {
 
     let propname = lex.name();
 
-    match propname {
-        Some(pname) => {
-            if pname != "properties" && !STYLE_PROPERTIES.contains(pname.as_str()) {
-                return Err(lex.parse_error(format!("style property {} is not known.", pname)));
-            }
-
-            if rv.properties.contains_key(&pname) {
-                return Err(lex.parse_error(format!("style property {} appears twice.", pname)));
-            }
-
-            rv.properties.insert(
-                pname,
-                lex.require_or_error(
-                    LexerType::Type(LexerTypeOptions::SimpleExpression),
-                    "expected simple expression",
-                )?,
-            );
-
-            return Ok(true);
+    if let Some(pname) = propname {
+        if pname != "properties" && !STYLE_PROPERTIES.contains(pname.as_str()) {
+            return Err(lex.parse_error(format!("style property {} is not known.", pname)));
         }
-        None => {}
+
+        if rv.properties.contains_key(&pname) {
+            return Err(lex.parse_error(format!("style property {} appears twice.", pname)));
+        }
+
+        rv.properties.insert(
+            pname,
+            lex.require_or_error(
+                LexerType::Type(LexerTypeOptions::SimpleExpression),
+                "expected simple expression",
+            )?,
+        );
+
+        return Ok(true);
     }
 
     Ok(false)
