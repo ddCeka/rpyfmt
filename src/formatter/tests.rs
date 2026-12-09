@@ -564,6 +564,27 @@ fn formats_screen_properties_with_comma_values() {
 }
 
 #[test]
+fn formats_has_child_properties_without_leaking_to_parent() {
+    assert_formats(
+        concat!(
+            "screen textbox_config():\n",
+            "    frame style_suffix 'textboxConfigBox':\n",
+            "        has vbox\n",
+            "        spacing 2\n",
+            "        text \"Enabled\""
+        ),
+        concat!(
+            "screen textbox_config():\n",
+            "    frame:\n",
+            "        style_suffix 'textboxConfigBox'\n",
+            "        has vbox:\n",
+            "            spacing 2\n",
+            "        text \"Enabled\""
+        ),
+    );
+}
+
+#[test]
 fn keeps_jump_expression_targets_unqualified() {
     assert_formats(
         concat!(

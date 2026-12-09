@@ -598,6 +598,43 @@ fn screen_block_property_line_allows_multiple_properties() {
 }
 
 #[test]
+fn screen_has_statement_scopes_subsequent_properties_to_layout_child() {
+    let ast = assert_parse(parse_script(concat!(
+        "screen textbox_config():\n",
+        "    frame style_suffix 'textboxConfigBox':\n",
+        "        has vbox\n",
+        "        spacing 2\n",
+        "        text \"Enabled\"\n",
+    )));
+
+    let AstNode::Screen(screen) = &ast[0] else {
+        panic!("expected screen node");
+    };
+    let crate::slast::Node::Displayable(frame) = &screen.screen.children[0] else {
+        panic!("expected frame displayable");
+    };
+
+    assert_eq!(
+        frame.properties,
+        vec![("style_suffix".to_string(), "'textboxConfigBox'".to_string())]
+    );
+
+    let Some(box_node) = frame.layout_child.as_deref() else {
+        panic!("expected layout_child on frame");
+    };
+    let crate::slast::Node::Displayable(vbox) = box_node else {
+        panic!("expected vbox displayable in layout_child");
+    };
+    assert_eq!(vbox.name, "vbox");
+    assert_eq!(
+        vbox.properties,
+        vec![("spacing".to_string(), "2".to_string())]
+    );
+
+    assert_eq!(frame.children.len(), 1);
+}
+
+#[test]
 fn screen_if_showif_and_for_parse() {
     let ast = assert_parse(parse_script(concat!(
         "screen complex(slots):\n",

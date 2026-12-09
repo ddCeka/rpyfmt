@@ -310,3 +310,61 @@ fn single_file_config_discovery_uses_file_parent() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn format_preserves_has_child_property_scope() {
+    let root = create_temp_test_dir("format-has-child-scope");
+    let stdin_filename = root.join("screen.rpy");
+
+    let input = concat!(
+        "screen test_screen():\n",
+        "    frame style_suffix 'textboxConfigBox':\n",
+        "        has vbox\n",
+        "        spacing 2\n",
+        "        text \"Hello\"\n",
+    );
+
+    let expected = concat!(
+        "screen test_screen():\n",
+        "    frame:\n",
+        "        style_suffix 'textboxConfigBox'\n",
+        "        has vbox:\n",
+        "            spacing 2\n",
+        "        text \"Hello\"\n",
+    );
+
+    let first_pass = run_with_stdin(
+        {
+            let mut command = rpyfmt_command();
+            command
+                .arg("format")
+                .arg("-")
+                .arg("--stdin-filename")
+                .arg(&stdin_filename);
+            command
+        },
+        input,
+    );
+
+    assert_eq!(first_pass.status.code(), Some(0));
+    let formatted = String::from_utf8_lossy(&first_pass.stdout);
+    assert_eq!(formatted, expected);
+
+    let second_pass = run_with_stdin(
+        {
+            let mut command = rpyfmt_command();
+            command
+                .arg("format")
+                .arg("-")
+                .arg("--stdin-filename")
+                .arg(&stdin_filename);
+            command
+        },
+        &formatted,
+    );
+
+    assert_eq!(second_pass.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&second_pass.stdout), expected);
+
+    let _ = fs::remove_dir_all(&root);
+}
