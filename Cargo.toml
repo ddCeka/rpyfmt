@@ -41,7 +41,8 @@ lto = "thin"
 strip = true
 
 [profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
 strip = true
-opt-level = 3
-codegen-units = 16
-lto = "thin"
+panic = "abort"
