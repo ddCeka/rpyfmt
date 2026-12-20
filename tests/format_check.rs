@@ -26,12 +26,17 @@ fn run_with_stdin(mut command: Command, stdin: &str) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(stdin.as_bytes())
-        .unwrap();
+
+    if let Some(mut child_stdin) = child.stdin.take()
+        && let Err(err) = child_stdin.write_all(stdin.as_bytes())
+    {
+        assert_eq!(
+            err.kind(),
+            std::io::ErrorKind::BrokenPipe,
+            "failed to write to child stdin: {err}"
+        );
+    }
+
     child.wait_with_output().unwrap()
 }
 
